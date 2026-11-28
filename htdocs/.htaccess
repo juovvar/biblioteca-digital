@@ -1,0 +1,48 @@
+# ErrorDocument 403 /mantenimiento.html
+Options -Indexes
+ServerSignature Off
+ErrorDocument 403 /403.html
+# Modo mantenimiento: solo se evalua la IP real de la conexion.
+# Se elimino SetEnvIf X-Forwarded-For porque esa cabecera la define el cliente.
+# Require ip MI_IP
+# <FilesMatch "^(mantenimiento\.html)$">
+#    Require all granted
+# </FilesMatch>
+# <FilesMatch "\.(webp)$">
+#    Require all granted
+# </FilesMatch>
+# Respaldos, migraciones o logs subidos por error nunca deben servirse
+<FilesMatch "\.(sql|md|log|bak|ini|env|zip)$">
+    Require all denied
+</FilesMatch>
+<Files .htaccess>
+    Require all denied
+</Files>
+<IfModule mod_headers.c>
+    # script-src sin "https:": solo se ejecutan scripts propios del dominio
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    # Sin condicion env=HTTPS: detras del proxy del hosting esa variable puede no existir.
+    # Los navegadores ignoran HSTS recibido por HTTP, por lo que enviarlo siempre es seguro.
+    Header always set Strict-Transport-Security "max-age=31536000"
+    <FilesMatch "\.(php)$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+        Header set Expires "0"
+    </FilesMatch>
+</IfModule>
+# Redirige HTTP a HTTPS. Las condiciones combinadas evitan bucles detras del proxy del hosting.
+# La primera condicion limita la regla al dominio de produccion para no afectar a localhost.
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^biblioteca-digital\.infinityfreeapp\.com$ [NC]
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:CF-Visitor} !{"scheme":"https"}
+RewriteRule ^ https://biblioteca-digital.infinityfreeapp.com%{REQUEST_URI} [L,R=301]
+# La pagina de error debe ser accesible siempre; si no, Apache no puede mostrarla
+<Files "403.html">
+    Require all granted
+</Files>

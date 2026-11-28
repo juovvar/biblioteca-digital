@@ -1,0 +1,36 @@
+# Configuración real con credenciales (usar htdocs/config/conexion.php.example)
+htdocs/config/conexion.php
+
+# Avatares subidos por los usuarios (la aplicación crea la carpeta)
+htdocs/assets/images/avatares/
+
+# Logs
+error_log
+*.log
+
+# Volcados y respaldos (el único SQL permitido es el esquema limpio)
+*.sql
+!database/db_biblioteca.sql
+*.bak
+*.old
+*.zip
+*.rar
+*.7z
+
+# Entorno
+.env
+.env.*
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*~
+
+# Claude Code
+.claude/

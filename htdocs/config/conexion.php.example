@@ -1,0 +1,34 @@
+<?php
+ob_start();
+header_remove("X-Powered-By");
+// Los errores se registran en el log, nunca se muestran al usuario
+ini_set('display_errors', '0');
+require_once __DIR__ . '/parameters.php';
+require_once __DIR__ . '/seguridad.php';
+set_exception_handler('manejar_excepcion');
+// Unico punto de inicio de sesion: garantiza que siempre se apliquen los flags de la cookie
+iniciar_sesion_segura();
+header('Content-Type: text/html; charset=UTF-8');
+date_default_timezone_set('America/Bogota');
+// Convierte errores de mysqli en excepciones para capturarlos de forma uniforme
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+class Connection {
+    public static function connect(): mysqli {
+                $db = ES_LOCAL
+            ? ['server' => 'localhost', 'user' => 'root', 'pass' => '', 'datab' => 'db_biblioteca']
+            : ['server' => 'TU_HOST_MYSQL', 'user' => 'TU_USUARIO', 'pass' => 'TU_CONTRASENA', 'datab' => 'TU_BASE_DE_DATOS', 'port' => 3306];
+        try {
+            $conn = new mysqli($db['server'], $db['user'], $db['pass'], $db['datab'], (int)$db['port']);
+            // utf8mb4 coincide con las tablas y admite emojis en las resenas
+            $conn->set_charset("utf8mb4");
+            $conn->query("SET time_zone = '-05:00'");
+            return $conn;
+        } catch (mysqli_sql_exception $e) {
+            error_log("Error en la base de datos: " . $e->getMessage());
+            http_response_code(503);
+            exit('Por favor, intentar más tarde...');
+        }
+    }
+}
+$conexion = Connection::connect();
+validar_sesion($conexion);
