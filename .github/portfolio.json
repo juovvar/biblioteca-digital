@@ -1,4 +1,5 @@
 {
   "name": "Biblioteca Digital",
-  "description_en": "Online reading platform with user accounts and book reviews."
+  "description_en": "Online reading platform with user accounts and book reviews.",
+  "stack": ["PHP", "MySQL", "JavaScript"]
 }
